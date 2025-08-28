@@ -222,12 +222,10 @@ void Renderer::add_mesh(const std::filesystem::path path_material, int mesh_grid
         vertices_f[i] = triangle_mesh.vertices[i];
     }
 
-    std::vector<float> colours_as_vector;
+    filament::math::float4* colours = new filament::math::float4[triangle_mesh.colors.size()];
     for (int i = 0; i < triangle_mesh.colors.size(); i++) {
-        colours_as_vector.push_back(triangle_mesh.colors[i][0]);
-        colours_as_vector.push_back(triangle_mesh.colors[i][1]);
-        colours_as_vector.push_back(triangle_mesh.colors[i][2]);
-        colours_as_vector.push_back(1.f);
+        colours[i] = filament::math::float4{ triangle_mesh.colors[i][0], triangle_mesh.colors[i][1],
+            triangle_mesh.colors[i][2], 1.f };
     }
 
     filament::math::float4* tbns = new filament::math::float4[count_vertices];
@@ -253,8 +251,8 @@ void Renderer::add_mesh(const std::filesystem::path path_material, int mesh_grid
             filament::VertexBuffer::BufferDescriptor(tbns,
                     this->vertex_buffer->getVertexCount() * sizeof(tbns[0])));
     this->vertex_buffer->setBufferAt(*this->engine, 2,
-            filament::VertexBuffer::BufferDescriptor(colours_as_vector.data(),
-                    colours_as_vector.size() * sizeof(colours_as_vector[0])));
+            filament::VertexBuffer::BufferDescriptor(colours,
+                    triangle_mesh.colors.size() * sizeof(colours[0])));
 
     this->index_buffer =
             filament::IndexBuffer::Builder().indexCount(count_indices).build(*this->engine);
@@ -323,7 +321,7 @@ void Renderer::render(const int width, const int height) {
     const bool should_draw_frame = this->filament_renderer->beginFrame(this->swap_chain);
     if (should_draw_frame) {
         this->filament_renderer->render(this->view);
-        // this->filament_renderer->readPixels(0, 0, width, height, std::move(pd));
+        this->filament_renderer->readPixels(0, 0, width, height, std::move(pd));
         this->filament_renderer->endFrame();
         // this->engine->flushAndWait();
     }
